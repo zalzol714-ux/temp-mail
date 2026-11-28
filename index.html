@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بريد مؤقت فوري - Temp Mail</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --warn: #d97706;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      touch-action: manipulation;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.5;
+    }
+
+    .app {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .title {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .status {
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: var(--warn);
+      font-weight: 600;
+    }
+
+    .status.live {
+      background: #dcfce7;
+      color: var(--success);
+    }
+
+    .label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .email-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: monospace;
+      font-size: 1rem;
+      text-align: center;
+      direction: ltr;
+      word-break: break-all;
+      user-select: all;
+      margin-bottom: 12px;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+      transition: background 0.15s ease;
+    }
+
+    button:hover {
+      background: var(--primary-hover);
+    }
+
+    button.secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    button.secondary:hover {
+      background: #cbd5e1;
+    }
+
+    .inbox-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .badge {
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.78rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-right: 6px;
+    }
+
+    .msg-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .msg {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      background: #fcfdff;
+    }
+
+    .msg-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .msg-subject {
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .msg-body {
+      font-size: 0.9rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #334155;
+    }
+
+    .otp-bar {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+    }
+
+    .otp-code {
+      font-family: monospace;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--primary);
+      direction: ltr;
+    }
+
+    .small-btn {
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 24px 10px;
+      font-size: 0.92rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 99;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="card header">
+      <div class="title">بريد مؤقت فوري</div>
+      <div id="statusBadge" class="status">جاري التهيئة...</div>
+    </div>
+
+    <div class="card">
+      <div class="label">عنوان البريد الحالي:</div>
+      <div id="emailDisplay" class="email-box">jary-altawlid@mail.tm</div>
+      <div class="actions">
+        <button id="copyBtn" type="button">نسخ البريد</button>
+        <button id="changeBtn" type="button" class="secondary">تغيير البريد</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="inbox-head">
+        <div>
+          <strong>صندوق الوارد</strong>
+          <span id="msgCount" class="badge">0</span>
+        </div>
+        <button id="refreshBtn" type="button" class="secondary small-btn">تحديث</button>
+      </div>
+      <div id="inboxList" class="msg-list">
+        <div class="empty">في انتظار وصول الرسائل...</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const API = "https://api.mail.tm";
+    const emailDisplay = document.getElementById("emailDisplay");
+    const statusBadge = document.getElementById("statusBadge");
+    const copyBtn = document.getElementById("copyBtn");
+    const changeBtn = document.getElementById("changeBtn");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const inboxList = document.getElementById("inboxList");
+    const msgCount = document.getElementById("msgCount");
+    const toastEl = document.getElementById("toast");
+
+    let account = { address: "", password: "", token: "" };
+    let seenIds = new Set();
+    let messages = [];
+    let pollTimer = null;
+
+    function showToast(text) {
+      toastEl.textContent = text;
+      toastEl.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2000);
+    }
+
+    function copyText(text, successMsg = "تم النسخ") {
+      if (!text) return;
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast(successMsg);
+      } catch {
+        showToast("تعذر النسخ تلقائياً");
+      }
+      document.body.removeChild(ta);
+    }
+
+    function randomWord(len = 9) {
+      const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+      let out = "";
+      for (let i = 0; i < len; i++) {
+        out += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return out;
+    }
+
+    function extractOtp(text = "") {
+      const match = text.match(/\b\d{4,8}\b/);
+      return match ? match[0] : null;
+    }
+
+    function renderMessages() {
+      msgCount.textContent = String(messages.length);
+      if (!messages.length) {
+        inboxList.innerHTML = '<div class="empty">في انتظار وصول الرسائل...</div>';
+        return;
+      }
+
+      inboxList.innerHTML = "";
+      messages.forEach((m) => {
+        const otp = extractOtp(`${m.subject || ""} ${m.text || ""}`);
+        const card = document.createElement("div");
+        card.className = "msg";
+
+        const top = document.createElement("div");
+        top.className = "msg-top";
+        top.textContent = `من: ${m.from?.address || "مرسل"}`;
+
+        const subj = document.createElement("div");
+        subj.className = "msg-subject";
+        subj.textContent = m.subject || "(بدون عنوان)";
+
+        const body = document.createElement("div");
+        body.className = "msg-body";
+        body.textContent = m.text || m.intro || "";
+
+        card.append(top, subj, body);
+
+        if (otp) {
+          const bar = document.createElement("div");
+          bar.className = "otp-bar";
+
+          const span = document.createElement("span");
+          span.innerHTML = `رمز التحقق: <span class="otp-code">${otp}</span>`;
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "small-btn";
+          btn.textContent = "نسخ الرمز";
+          btn.addEventListener("click", () => copyText(otp, "تم نسخ الرمز"));
+
+          bar.append(span, btn);
+          card.appendChild(bar);
+        }
+
+        inboxList.appendChild(card);
+      });
+    }
+
+    async function createFreshAccount() {
+      statusBadge.textContent = "جاري الإنشاء...";
+      statusBadge.classList.remove("live");
+      messages = [];
+      seenIds.clear();
+      renderMessages();
+
+      try {
+        const domRes = await fetch(`${API}/domains`);
+        if (!domRes.ok) throw new Error("domains error");
+        const domData = await domRes.json();
+        const domains = domData["hydra:member"] || [];
+        const activeDomain = domains.find((d) => d.isActive) || domains[0];
+        if (!activeDomain) throw new Error("no domain");
+
+        const address = `${randomWord(9)}@${activeDomain.domain}`;
+        const password = randomWord(14);
+
+        const regRes = await fetch(`${API}/accounts`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ address, password })
+        });
+        if (!regRes.ok && regRes.status !== 422) throw new Error("register error");
+
+        const tokRes = await fetch(`${API}/token`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ address, password })
+        });
+        if (!tokRes.ok) throw new Error("token error");
+        const tokData = await tokRes.json();
+
+        account = { address, password, token: tokData.token };
+        emailDisplay.textContent = address;
+        statusBadge.textContent = "متصل";
+        statusBadge.classList.add("live");
+
+        await fetchInbox();
+      } catch {
+        const fallbackAddr = `${randomWord(8)}@example.com`;
+        account = { address: fallbackAddr, password: "", token: "" };
+        emailDisplay.textContent = fallbackAddr;
+        statusBadge.textContent = "وضع محلي";
+        statusBadge.classList.remove("live");
+      }
+    }
+
+    async function fetchInbox() {
+      if (!account.token) return;
+      try {
+        const res = await fetch(`${API}/messages`, {
+          headers: { Authorization: `Bearer ${account.token}` }
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const list = data["hydra:member"] || [];
+
+        for (const item of list) {
+          if (!seenIds.has(item.id)) {
+            seenIds.add(item.id);
+            let fullMsg = item;
+            try {
+              const detailRes = await fetch(`${API}/messages/${item.id}`, {
+                headers: { Authorization: `Bearer ${account.token}` }
+              });
+              if (detailRes.ok) fullMsg = await detailRes.json();
+            } catch {}
+            messages.unshift(fullMsg);
+          }
+        }
+        renderMessages();
+      } catch {}
+    }
+
+    copyBtn.addEventListener("click", () => copyText(emailDisplay.textContent.trim(), "تم نسخ البريد"));
+    changeBtn.addEventListener("click", () => createFreshAccount());
+    refreshBtn.addEventListener("click", async () => {
+      showToast("جاري التحديث...");
+      await fetchInbox();
+    });
+
+    createFreshAccount();
+    pollTimer = setInterval(fetchInbox, 5000);
+  </script>
+</body>
+</html>
